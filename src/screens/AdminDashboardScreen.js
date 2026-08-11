@@ -3,7 +3,6 @@ import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import PrimaryButton from '../components/PrimaryButton';
 import CowTrackerPanel from '../components/CowTrackerPanel';
-import SensorReadingsPanel from '../components/SensorReadingsPanel';
 import { useAuthStore } from '../store/authStore';
 import { colors, spacing, typography } from '../theme';
 
@@ -21,9 +20,6 @@ export default function AdminDashboardScreen() {
 
         <Text style={[typography.sectionTitle, styles.sectionTitle]}>Cow Tracker</Text>
         <CowTrackerPanel />
-
-        <Text style={[typography.sectionTitle, styles.sectionTitle]}>Sensor Readings</Text>
-        <SensorReadingsPanel />
 
         <PrimaryButton title="Log Out" onPress={logout} style={styles.logoutButton} />
       </ScrollView>

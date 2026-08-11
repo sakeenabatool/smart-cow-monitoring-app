@@ -22,12 +22,6 @@ export const colors = {
   infoSoft: '#E3F2FD',
   track: '#EDF3ED',
   white: '#FFFFFF',
-  // Sensor chart series (validated for CVD-safe adjacency — see dataviz palette check)
-  chartPrimary: '#FB8C00',
-  chartSecondary: '#42A5F5',
-  chartTertiary: '#2E9E5B',
-  chartQuaternary: '#7E57C2',
-  chartGrid: '#E1E0D9',
 };
 
 export const spacing = {
