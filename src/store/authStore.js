@@ -58,3 +58,4 @@ export const useAuthStore = create((set) => ({
     set({ error: null });
   },
 }));
+
