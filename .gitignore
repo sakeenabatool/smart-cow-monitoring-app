@@ -31,13 +31,22 @@ yarn-error.*
 *.pem
 
 # local env files
-.env
 .env*.local
 
 # typescript
 *.tsbuildinfo
 
+example
+
 # generated native folders
 /ios
 /android
 
+# env
+.env
+
+# local auth server (users and secrets stay on this machine)
+server/data/users.json
+server/data/*.tmp
+server/.env
+server/node_modules/
