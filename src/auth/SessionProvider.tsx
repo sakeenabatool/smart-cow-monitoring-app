@@ -14,6 +14,8 @@ export type SessionStatus =
 type Session = {
   status: SessionStatus;
   user: User | null;
+  /** Using the app without an account (no auth server). */
+  guest: boolean;
   /** Signed in from the saved session because the auth server couldn't be reached. */
   offline: boolean;
   /** Error from restoring the session (only for 'unreachable'). */
@@ -21,11 +23,18 @@ type Session = {
   login: (email: string, password: string) => Promise<void>;
   signup: (name: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  /** Open the app without logging in. */
+  continueAsGuest: () => Promise<void>;
   /** Try restoring the saved session again (after 'unreachable'). */
   retry: () => void;
 };
 
 const SessionContext = createContext<Session | null>(null);
+
+// Guest mode: opens the app without the auth server (e.g. on a phone away from the laptop).
+// Saved like a real session so the app reopens straight into guest mode; logout ends it.
+const GUEST_TOKEN = 'guest';
+const GUEST_USER: User = { id: 'guest', name: 'Guest', email: 'Not signed in', createdAt: '' };
 
 /** The saved public profile, or null if missing/corrupt. */
 function parseUser(json: string | null): User | null {
@@ -60,6 +69,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (cancelled) return;
       if (!saved) {
         setStatus('signedOut');
+        return;
+      }
+      if (saved === GUEST_TOKEN) {
+        setTok(saved);
+        setUser(GUEST_USER);
+        setOffline(false);
+        setStatus('signedIn');
         return;
       }
       try {
@@ -114,7 +130,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     const t = token ?? (await getToken());
-    if (t) await api.logout(t).catch(() => {}); // best effort: the local token is removed either way
+    // best effort: the local token is removed either way (a guest has no server session)
+    if (t && t !== GUEST_TOKEN) await api.logout(t).catch(() => {});
     await clearSession();
     setTok(null);
     setUser(null);
@@ -123,14 +140,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setStatus('signedOut');
   }, [token]);
 
+  const continueAsGuest = useCallback(() => accept({ token: GUEST_TOKEN, user: GUEST_USER }), [accept]);
+
   const retry = useCallback(() => {
     setStatus('loading');
     setAttempt((n) => n + 1);
   }, []);
 
+  const guest = token === GUEST_TOKEN;
   const value = useMemo(
-    () => ({ status, user, offline, restoreError, login, signup, logout, retry }),
-    [status, user, offline, restoreError, login, signup, logout, retry],
+    () => ({ status, user, guest, offline, restoreError, login, signup, logout, continueAsGuest, retry }),
+    [status, user, guest, offline, restoreError, login, signup, logout, continueAsGuest, retry],
   );
   return <SessionContext value={value}>{children}</SessionContext>;
 }
