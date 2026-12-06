@@ -5,8 +5,9 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const DATA_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'data');
-export const USERS_FILE = join(DATA_DIR, 'users.json');
+// USERS_FILE env var overrides the location (tests use a temporary file, never the real one).
+export const USERS_FILE = process.env.USERS_FILE ?? join(dirname(fileURLToPath(import.meta.url)), '..', 'data', 'users.json');
+const DATA_DIR = dirname(USERS_FILE);
 
 /** @typedef {{ id: string, name: string, email: string, passwordHash: string, salt: string, createdAt: string }} User */
 

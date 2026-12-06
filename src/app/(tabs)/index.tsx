@@ -15,12 +15,12 @@ import { useEnvironment, useEnvironmentAlerts, useHerdStatuses, useRefreshAll, t
 import { baselineOf, pctVs } from '@/lib/baseline';
 import { getAppDay, USE_DEMO_DAY } from '@/lib/config';
 import { longDayLabel, timestampLabel } from '@/lib/dates';
+import { LOW_CONFIDENCE } from '@/lib/safety';
 import { colors, radii, shadows, spacing, statusColors, typography } from '@/theme';
 import { errorMessage } from '@/lib/errors';
 
 type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
-const LOW_CONFIDENCE = 0.6;
 const estrus = statusColors.estrus;
 
 const openCow = (id: string) => router.push({ pathname: '/cow/[id]', params: { id } });

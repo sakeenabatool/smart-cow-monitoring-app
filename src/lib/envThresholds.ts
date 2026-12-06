@@ -69,10 +69,23 @@ export function mqBaselinesFrom(readings: SensorReading[]): MqBaselines {
   return { mq135_v: one('mq135_v'), mq4_v: one('mq4_v') };
 }
 
-/** Rs/R0 for a reading, or null when the value is unusable. */
+/** Sensor resistance from the divider output: Rs = RL · (Vc − Vout) / Vout (same unit as `rl`). */
+export function mqRs(vout: number, rl: number, vc = MQ_VCC): number {
+  return (rl * (vc - vout)) / vout;
+}
+
+/** Resistance ratio Rs / R0. */
+export function mqRsR0(rs: number, r0: number): number {
+  return rs / r0;
+}
+
+/**
+ * Rs/R0 for a reading, or null when the value is unusable. R0 is Rs at the normal-air voltage, so
+ * RL cancels out: any RL gives the same ratio (1 is used).
+ */
 export function mqRatio(v: number, normalV: number, vcc = MQ_VCC): number | null {
   if (!(v > 0) || !(v < vcc) || !(normalV > 0) || !(normalV < vcc)) return null;
-  return ((vcc - v) / v) / ((vcc - normalV) / normalV);
+  return mqRsR0(mqRs(v, 1, vcc), mqRs(normalV, 1, vcc));
 }
 
 /** The output voltage at which Rs/R0 equals `ratio`. */
@@ -81,7 +94,7 @@ export function mqVoltageForRatio(ratio: number, normalV: number, vcc = MQ_VCC) 
 }
 
 /** MQ limits in volts from Rs/R0 limits (normal ≥ n, warning < w, critical < c). */
-function mqLimits(normalV: number, ratios: { normal: number; warning: number; critical?: number }): EnvLimits {
+function mqLimits(normalV: number, ratios: MqRatios): EnvLimits {
   const v = (r: number) => mqVoltageForRatio(r, normalV);
   return {
     band: [0, v(ratios.normal)],
@@ -108,14 +121,29 @@ export type EnvSensor = {
   baseline?: MqBaseline;
 };
 
+/** normal 20–26 °C · warning < 18 or > 28 · critical < 10 or > 35 */
+export const TEMP_LIMITS: EnvLimits = {
+  band: [20, 26],
+  low: { normal: 20, warning: 18, critical: 10 },
+  high: { normal: 26, warning: 28, critical: 35 },
+};
+/** normal 30–60 % · warning < 25 or > 65 · critical < 20 or > 75 */
+export const HUMIDITY_LIMITS: EnvLimits = {
+  band: [30, 60],
+  low: { normal: 30, warning: 25, critical: 20 },
+  high: { normal: 60, warning: 65, critical: 75 },
+};
+/** normal 400–800 ppm · warning > 1000 · critical > 2000. Only high CO₂ alerts (below ~400 ppm is
+ *  outdoor level or sensor drift, not a risk). */
+export const CO2_LIMITS: EnvLimits = { band: [400, 800], high: { normal: 800, warning: 1000, critical: 2000 } };
+
 const FIXED: EnvSensor[] = [
   {
     key: 'temp_c',
     label: 'Temperature',
     unit: '°C',
     decimals: 1,
-    // normal 20–26 °C · warning < 18 or > 28 · critical < 10 or > 35
-    limits: { band: [20, 26], low: { normal: 20, warning: 18, critical: 10 }, high: { normal: 26, warning: 28, critical: 35 } },
+    limits: TEMP_LIMITS,
     normalText: '20–26 °C',
   },
   {
@@ -123,8 +151,7 @@ const FIXED: EnvSensor[] = [
     label: 'Humidity',
     unit: '%',
     decimals: 0,
-    // normal 30–60 % · warning < 25 or > 65 · critical < 20 or > 75
-    limits: { band: [30, 60], low: { normal: 30, warning: 25, critical: 20 }, high: { normal: 60, warning: 65, critical: 75 } },
+    limits: HUMIDITY_LIMITS,
     normalText: '30–60 %',
   },
   {
@@ -132,9 +159,7 @@ const FIXED: EnvSensor[] = [
     label: 'CO₂',
     unit: 'ppm',
     decimals: 0,
-    // normal 400–800 ppm · warning > 1000 · critical > 2000. Only high CO₂ alerts (below ~400 ppm is
-    // outdoor level or sensor drift, not a risk).
-    limits: { band: [400, 800], high: { normal: 800, warning: 1000, critical: 2000 } },
+    limits: CO2_LIMITS,
     normalText: '400–800 ppm',
   },
 ];
@@ -142,9 +167,13 @@ const FIXED: EnvSensor[] = [
 // Rs/R0 limits. MQ135: normal ≥ 0.8 · warning < 0.7 · critical < 0.4.
 // MQ4: normal ≥ 0.8 (≈ < 300 ppm; the source gives "≈ 1.0") · warning < 0.4 (≈ > 1000 ppm).
 // MQ4 critical (> 5000 ppm, 10 % LEL) needs a ppm calibration curve, so it is not checked here.
-const MQ: { key: MqKey; label: string; ratios: { normal: number; warning: number; critical?: number } }[] = [
-  { key: 'mq135_v', label: 'MQ135 air quality', ratios: { normal: 0.8, warning: 0.7, critical: 0.4 } },
-  { key: 'mq4_v', label: 'MQ4 methane', ratios: { normal: 0.8, warning: 0.4 } },
+export type MqRatios = { normal: number; warning: number; critical?: number };
+export const MQ135_RATIOS: MqRatios = { normal: 0.8, warning: 0.7, critical: 0.4 };
+export const MQ4_RATIOS: MqRatios = { normal: 0.8, warning: 0.4 };
+
+const MQ: { key: MqKey; label: string; ratios: MqRatios }[] = [
+  { key: 'mq135_v', label: 'MQ135 air quality', ratios: MQ135_RATIOS },
+  { key: 'mq4_v', label: 'MQ4 methane', ratios: MQ4_RATIOS },
 ];
 
 /** All sensors with their limits. MQ limits need the baselines (null while they load → no MQ thresholds). */

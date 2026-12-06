@@ -50,3 +50,17 @@ server/data/users.json
 server/data/*.tmp
 server/.env
 server/node_modules/
+
+# Secrets: every env file except the committed examples
+.env*
+!.env.example
+server/.env*
+!server/.env.example
+*.keystore
+*.apk
+*.aab
+
+# Test output
+coverage/
+server/coverage/
+__pycache__/

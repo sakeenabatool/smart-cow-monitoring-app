@@ -70,3 +70,8 @@ Final-year project. See also `AGENTS.md` (Expo rules: use `npx expo install`, ch
 ## Checks before declaring done
 `npx tsc --noEmit` and `npx expo lint` (template files `app-tabs.web.tsx` and
 `use-color-scheme.web.ts` have known pre-existing issues).
+Tests: `npm test` (Jest, `src/__tests__/`), `npm run test:server` (node:test + supertest, temp users
+file), `npm run test:model` (Python: TFLite reference vectors + identical model copies),
+`supabase test db` (pgTAP in `supabase/tests/database/`, needs Docker; tests skip until the tables exist
+in `supabase/migrations/`). Threshold states for tests: `src/environment/states.ts`; safety rules:
+`src/lib/safety.ts`.

@@ -5,9 +5,9 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { StatusBadge, type CowLabel } from '@/components/StatusBadge';
+import { LOW_CONFIDENCE } from '@/lib/safety';
 import { colors, radii, shadows, spacing, statusColors, typography } from '@/theme';
 
-const LOW_CONFIDENCE = 0.6;
 
 export type HerdCowCardProps = {
   cowId: string;

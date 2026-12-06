@@ -1,0 +1,20 @@
+{
+  "description": "Reference inputs from the model hand-off (also in src/app/model-test.tsx). Input order = FEATURES in src/features.ts. Output order = CLASSES.",
+  "features": ["distance_km", "rumination_hr", "coverage", "dist_pct", "rum_pct", "dist_z", "rum_z", "dist_pct_l1", "rum_pct_l1", "dist_pct_l2", "rum_pct_l2"],
+  "classes": ["Normal", "Possible Estrus", "Health Concern", "Monitor"],
+  "tolerance": 0.01,
+  "vectors": [
+    { "name": "Normal", "label": "Normal",
+      "x": [3.24, 7.38, 0.9792, 30.6452, 42.7466, -0.064, 0.9184, 77.4194, 47.5822, -3.5019, 36.7505],
+      "expected": [0.997, 0.001, 0.001, 0.001] },
+    { "name": "Estrus", "label": "Possible Estrus",
+      "x": [6.58, 6.23, 1.0, 141.9118, -14.4231, 6.0, -2.1585, 3.3088, 1.7931, -23.5294, 0.4138],
+      "expected": [0, 0.99, 0, 0.009] },
+    { "name": "Health", "label": "Health Concern",
+      "x": [1.54, 4.08, 1.0, -47.619, -38.9222, -1.5458, -1.947, -47.3016, -27.7108, -47.3016, -47.2776],
+      "expected": [0, 0, 1, 0] },
+    { "name": "Monitor", "label": "Monitor",
+      "x": [2.42, 6.15, 1.0, -11.0294, -15.9836, -0.6583, -2.1529, 12.1324, 4.6479, -1.0949, 5.2482],
+      "expected": [0.12, 0.021, 0.044, 0.814] }
+  ]
+}

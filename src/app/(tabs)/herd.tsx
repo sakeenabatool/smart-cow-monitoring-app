@@ -10,10 +10,10 @@ import { HerdCowCard, HerdCowCardError, HerdCowCardLoading } from '@/components/
 import { LoadingState } from '@/components/LoadingState';
 import { ScreenContainer, useScreenBottomPadding } from '@/components/ScreenContainer';
 import { useCows, useCowStatus, useRefreshAll } from '@/data/hooks';
+import { MIN_HISTORY_DAYS } from '@/lib/safety';
 import { colors, radii, shadows, spacing, typography } from '@/theme';
 import { errorMessage } from '@/lib/errors';
 
-const MIN_HISTORY_DAYS = 7;
 // keeps the last card half-width when the count is odd
 const SPACER = { cow_id: '__spacer__' };
 
