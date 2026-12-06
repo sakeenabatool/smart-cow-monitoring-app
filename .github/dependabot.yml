@@ -1,0 +1,65 @@
+# Weekly dependency update PRs, grouped so there are only a few PRs a week.
+# Security updates are separate: turn on "Dependabot security updates" in the repo settings.
+version: 2
+updates:
+  # The Expo app. Expo pins its packages to the SDK (58), so only patch updates are proposed for
+  # Expo and React Native packages; move to a new SDK with `npx expo install --fix`, not Dependabot.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: deps
+    groups:
+      app-dependencies:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: expo
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: 'expo-*'
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: '@expo/*'
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: eslint-config-expo
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: react
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: react-dom
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: '@types/react'
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: react-native
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: 'react-native-*'
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: '@react-native-async-storage/*'
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      # The web model runner is matched to the .tflite model; upgrade these only on purpose.
+      - dependency-name: '@tensorflow/*'
+        update-types: [version-update:semver-major, version-update:semver-minor]
+
+  # The local auth server (server/).
+  - package-ecosystem: npm
+    directory: /server
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: deps(server)
+    groups:
+      server-dependencies:
+        update-types: [minor, patch]
+
+  # The pinned GitHub Actions in .github/workflows (updates the commit SHAs and version comments).
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: ci
+    groups:
+      github-actions:
+        patterns: ['*']
