@@ -1,0 +1,170 @@
+# CowPulse CI: runs on every pull request and every push to main.
+# Needs no live Supabase and no secrets: the web build uses placeholder Supabase values unless the
+# repository Variables EXPO_PUBLIC_SUPABASE_URL / EXPO_PUBLIC_SUPABASE_KEY are set.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Read-only token for every job; no job needs to write to the repository.
+permissions:
+  contents: read
+
+# One run per branch/PR. A new push to a PR cancels its older run; runs on main always finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: '24'
+  EXPO_NO_TELEMETRY: '1'
+
+jobs:
+  # Protects against: type errors, lint errors and a web bundle that no longer builds
+  # (the same code also runs on Android, so this catches most JS breakage for both).
+  app:
+    name: App (typecheck, lint, web build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - run: npm ci --no-audit --no-fund
+
+      # expo-env.d.ts is git-ignored and normally written by `expo start`. Without it TypeScript
+      # can't see the types for .css imports. This writes the same one line Expo generates.
+      - name: Generate Expo type references
+        run: printf '/// <reference types="expo/types" />\n' > expo-env.d.ts
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      # Runs even if the typecheck failed, so one run reports every problem.
+      - name: Lint
+        if: ${{ !cancelled() }}
+        run: npx expo lint
+
+      - name: Build web
+        if: ${{ !cancelled() }}
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co' }}
+          EXPO_PUBLIC_SUPABASE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_KEY || 'sb_publishable_placeholder' }}
+          EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL || 'http://localhost:4000' }}
+        run: npx expo export --platform web --output-dir dist
+
+      - name: Upload web build
+        if: ${{ success() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-build
+          path: dist/
+          retention-days: 7
+          if-no-files-found: error
+
+  # Protects against: the auth server failing to start, or sign-up / login / logout breaking.
+  # Uses a throwaway users file on the runner and a random JWT secret made for this run only.
+  server:
+    name: Auth server (smoke test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Start server and test the auth flow
+        env:
+          PORT: '4000'
+          HOST: 127.0.0.1
+        run: |
+          set -euo pipefail
+          # Fresh random secret for this run (masked in logs); not a repository secret.
+          JWT_SECRET=$(openssl rand -hex 32)
+          echo "::add-mask::$JWT_SECRET"
+          export JWT_SECRET
+
+          node src/index.js > "$RUNNER_TEMP/server.log" 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+
+          BASE="http://127.0.0.1:${PORT}"
+          for i in $(seq 1 30); do curl -fsS "$BASE/health" >/dev/null 2>&1 && break; sleep 1; done
+          curl -fsS "$BASE/health" | grep -q '"ok":true'
+
+          expect() { # expect <status> <description> <curl args...>
+            local want=$1 what=$2; shift 2
+            local got; got=$(curl -s -o "$RUNNER_TEMP/body.json" -w '%{http_code}' "$@")
+            if [ "$got" != "$want" ]; then echo "::error::$what returned $got, expected $want"; cat "$RUNNER_TEMP/server.log"; exit 1; fi
+            echo "ok  $what -> $got"
+          }
+          JSON='Content-Type: application/json'
+          EMAIL="ci-${GITHUB_RUN_ID}@example.com"
+          PASS='ci-password-123'
+
+          expect 201 "sign-up"           -H "$JSON" -d "{\"name\":\"CI\",\"email\":\"$EMAIL\",\"password\":\"$PASS\"}" "$BASE/auth/signup"
+          expect 409 "duplicate sign-up" -H "$JSON" -d "{\"name\":\"CI\",\"email\":\"$EMAIL\",\"password\":\"$PASS\"}" "$BASE/auth/signup"
+          expect 401 "wrong password"    -H "$JSON" -d "{\"email\":\"$EMAIL\",\"password\":\"wrong-password\"}" "$BASE/auth/login"
+          expect 200 "login"             -H "$JSON" -d "{\"email\":\"$EMAIL\",\"password\":\"$PASS\"}" "$BASE/auth/login"
+          TOKEN=$(node -p "require(process.argv[1]).token" "$RUNNER_TEMP/body.json")
+          echo "::add-mask::$TOKEN"
+          expect 200 "me"                -H "Authorization: Bearer $TOKEN" "$BASE/auth/me"
+          expect 200 "logout"            -X POST -H "Authorization: Bearer $TOKEN" "$BASE/auth/logout"
+          expect 401 "me after logout"   -H "Authorization: Bearer $TOKEN" "$BASE/auth/me"
+
+  # Protects against: keys or passwords committed anywhere in the git history, and known
+  # vulnerable npm packages.
+  security:
+    name: Security (secret scan, npm audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # full history, so old commits are scanned too
+
+      # gitleaks run from its official container (pinned by digest); prints findings redacted.
+      - name: Secret scan (gitleaks, full history)
+        run: >
+          docker run --rm -v "$GITHUB_WORKSPACE:/repo"
+          ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          git /repo --redact --no-banner --verbose
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # The server is small and currently clean, so high/critical advisories fail the job.
+      - name: npm audit (server, blocking)
+        working-directory: server
+        run: npm audit --omit=dev --audit-level=high
+
+      # The app's advisories come from Expo / React Native tooling deep in the tree and can't
+      # always be fixed by us right away, so this step only reports. To make it blocking once
+      # it is clean, delete the `|| true` and the warning line.
+      - name: npm audit (app, report only)
+        run: |
+          {
+            echo '### npm audit (app)'
+            echo '```'
+            npm audit --omit=dev || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          npm audit --omit=dev --audit-level=high >/dev/null 2>&1 \
+            || echo "::warning::npm audit found high or critical advisories in the app's dependencies (see the job summary)."
