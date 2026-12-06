@@ -106,7 +106,7 @@ jobs:
             echo "::warning title=Database tests skipped::supabase/migrations/ has no .sql files yet. Add the schema (cows, collar_readings, sensor_readings, daily_cow_features, RLS policies) to run the pgTAP tests."
             echo "found=false" >> "$GITHUB_OUTPUT"
           fi
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
         if: steps.migrations.outputs.found == 'true'
         with:
           version: 3.5.0
