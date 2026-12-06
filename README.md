@@ -1,56 +1,158 @@
-# Welcome to your Expo app 👋
+# Smart Cow Monitoring App 🐄📱
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A comprehensive mobile and web application for monitoring and managing dairy cow health, productivity, and farm operations.
 
-## Get started
+## Project Overview
 
-1. Install dependencies
+The Smart Cow Monitoring App is built with [Expo](https://expo.dev) and provides real-time monitoring capabilities for dairy farms, including health tracking, productivity metrics, and farm management features.
+
+### Key Features
+
+- **Real-time Health Monitoring**: Track cow health metrics and vital signs
+- **Productivity Analytics**: Monitor milk production and other productivity indicators
+- **Farm Management**: Manage herd information and operational data
+- **Cross-platform Support**: Available on iOS, Android, and Web
+- **Backend API**: Node.js/Express server for data management and processing
+
+### Tech Stack
+
+- **Frontend**: Expo (React Native), TypeScript, React Router
+- **Backend**: Node.js, Express, Supabase
+- **Database**: Supabase PostgreSQL
+- **Authentication**: Custom auth system with Supabase
+- **Classification**: ML-based cow health classification
+
+## Project Structure
+
+```
+├── src/                    # Frontend source code
+│   ├── app/               # App screens and navigation
+│   ├── components/        # Reusable UI components
+│   ├── hooks/            # Custom React hooks
+│   ├── lib/              # Utility functions and helpers
+│   ├── auth/             # Authentication logic
+│   ├── data/             # Data models and types
+│   └── theme/            # Styling and theme configuration
+├── server/                # Backend API server
+│   └── src/              # Server source files
+├── assets/                # App assets (images, icons, etc.)
+└── docs/                  # Documentation files
+```
+
+## Get Started
+
+### Prerequisites
+
+- Node.js (v18 or higher)
+- npm or yarn
+- Expo CLI
+
+### Installation
+
+1. Install dependencies for the frontend:
 
    ```bash
    npm install
    ```
 
-2. Start the app
+2. Install dependencies for the backend:
 
    ```bash
-   npx expo start
+   cd server
+   npm install
+   cd ..
    ```
 
-In the output, you'll find options to open the app in a
+3. Set up environment variables:
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+   ```bash
+   cp .env.example .env
+   cp server/.env.example server/.env
+   ```
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+   Update the `.env` and `server/.env` files with your configuration.
 
-## Get a fresh project
+### Running the App
 
-When you're ready, run:
+#### Development Mode
+
+Start the Expo development server:
 
 ```bash
-npm run reset-project
+npx expo start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Options to run the app:
+- **iOS Simulator**: Press `i`
+- **Android Emulator**: Press `a`
+- **Web Browser**: Press `w`
+- **Expo Go**: Scan QR code with Expo Go app
 
-### Other setup steps
+#### Backend Server
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+In a separate terminal:
 
-## Learn more
+```bash
+cd server
+npm run dev
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+## Development Guide
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+### File-Based Routing
 
-## Join the community
+The app uses [Expo Router](https://docs.expo.dev/router/introduction) for file-based routing. App screens are located in `src/app/` directory.
 
-Join our community of developers creating universal apps.
+### TypeScript
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+The project is configured with TypeScript. See `tsconfig.json` for configuration details.
+
+### Code Quality
+
+- **ESLint**: Run `npx expo lint` to check code quality
+- **Prettier**: Code formatting is configured via ESLint
+
+## Project Management
+
+For development tasks and issue tracking, see:
+- `AGENTS.md` - AI agent configurations
+- `CLAUDE.md` - Development notes and guidelines
+
+## Deployment
+
+### Mobile App Deployment
+
+Build configurations are in `eas.json`. For EAS (Expo Application Services) builds:
+
+```bash
+eas build
+```
+
+### Server Deployment
+
+Configure your server deployment in the deployment documentation.
+
+## Documentation
+
+Detailed documentation is available in the `docs/` directory:
+- API documentation
+- User guides
+- Architecture decisions
+
+## Contributing
+
+1. Create a feature branch
+2. Make your changes
+3. Ensure code passes ESLint checks
+4. Submit a pull request
+
+## License
+
+See LICENSE file for details
+
+## Support
+
+For issues and questions:
+- Check the documentation in `docs/`
+- Review existing GitHub issues
+- Contact the development team
