@@ -63,6 +63,8 @@ export const colors = {
   danger: palette.red600,
   dangerSoft: palette.red50,
   scrim: 'rgba(22, 32, 26, 0.45)', // dialog backdrop (ink at 45%)
+  /** Translucent green band marking a sensor's normal range on charts. */
+  normalBand: 'rgba(46, 125, 79, 0.16)',
   info: palette.blue700,
   infoSoft: palette.blue100,
 } as const;

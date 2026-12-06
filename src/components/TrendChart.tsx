@@ -32,6 +32,8 @@ export type TrendChartProps = {
   unit?: string;
   emptyMessage?: string;
   accessibilityLabel?: string;
+  /** Normal range [low, high], drawn as a translucent green band (line mode only). The y-axis grows to show it. */
+  band?: [number, number];
 };
 
 const Y_LABEL_WIDTH = 34;
@@ -83,6 +85,7 @@ export function TrendChart({
   unit,
   emptyMessage = 'No data for this period',
   accessibilityLabel,
+  band,
 }: TrendChartProps) {
   const [width, setWidth] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setWidth(Math.round(e.nativeEvent.layout.width));
@@ -104,7 +107,9 @@ export function TrendChart({
   }
 
   const n = data.length;
-  const { offset, step, sections } = yRange(values, mode);
+  const showBand = mode === 'line' && band != null;
+  // the band always fits on the axis, so the normal range is visible even when every value is inside it
+  const { offset, step, sections } = yRange(showBand ? [...values, ...band] : values, mode);
   // enough decimals that every tick is exact (step 0.25 → 2), but never fewer than requested
   const axisDecimals = Math.max(decimals, decimalsOf(step));
   const plotWidth = Math.max(0, width - Y_LABEL_WIDTH - spacing.sm);
@@ -151,6 +156,21 @@ export function TrendChart({
     xAxisLabelsHeight: 0, // labels are drawn below by XLabels
   };
 
+  // The band is drawn as a thick reference line: the library puts its bottom edge at `position`
+  // and draws `thickness` px upwards, so it lines up exactly with the y-axis.
+  const top = offset + step * sections;
+  const bandLo = showBand ? Math.max(band[0], offset) : 0;
+  const bandHi = showBand ? Math.min(band[1], top) : 0;
+  const bandPx = ((bandHi - bandLo) / (step * sections)) * height;
+  const bandProps =
+    showBand && bandPx >= 1
+      ? {
+          showReferenceLine1: true,
+          referenceLine1Position: bandLo,
+          referenceLine1Config: { thickness: bandPx, width: plotWidth, color: colors.normalBand, type: 'solid' as const, zIndex: 0 },
+        }
+      : {};
+
   return (
     <View onLayout={onLayout} style={styles.wrap} accessible accessibilityLabel={a11y} accessibilityRole="image">
       {width > 0 && (
@@ -158,6 +178,7 @@ export function TrendChart({
           {mode === 'line' ? (
             <LineChart
               {...common}
+              {...bandProps}
               data={data.map((v, i) => {
                 const last = highlightLast && i === lastIndex && v != null;
                 return {

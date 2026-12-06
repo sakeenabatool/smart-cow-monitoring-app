@@ -19,6 +19,12 @@ Final-year project. See also `AGENTS.md` (Expo rules: use `npx expo install`, ch
     `aiUnavailable` + `readings` (no label) — show "AI unavailable", never a guessed status.
     Use `errorMessage()` from `@/lib/errors` for error text.
   - `src/lib/` – `config.ts` (`USE_DEMO_DAY`, `DEMO_DAY`, `getAppDay()`), `dates.ts`
+  - `src/lib/envThresholds.ts` – barn sensor thresholds (normal / warning / critical; plain rules, no AI),
+    documented in `docs/environment-thresholds.md` (keep both in step). Environment charts draw the
+    normal range as a green band (`TrendChart` `band`); Home shows `EnvAlertCard` when the latest
+    reading is outside normal (`useEnvironmentAlerts`). Screens get sensors + limits from
+    `useEnvSensors`: MQ135/MQ4 limits are relative to the normal-air voltage = median of the last 7 days
+    of Supabase readings, or `DEMO_MQ_NORMAL_V` when there are < 20 readings.
   - `src/components/` – shared UI (CowCard, StatusBadge, SectionHeader, Empty/Loading/ErrorState)
   - `src/theme/` – design tokens: colors, spacing, radii, typography, shadows
   - Use `getAppDay()` from `@/lib/config` as "today" (`USE_DEMO_DAY` true → 2026-10-18, where test data ends)

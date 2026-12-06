@@ -14,6 +14,7 @@ import { buildFeatures, type CLASSES, type DailyRow } from '@/features';
 import { isAIUnavailable } from '@/lib/aiUnavailable';
 import { getAppDay } from '@/lib/config';
 import { addDays, dayRange, startOfDayIso } from '@/lib/dates';
+import { checkReading, envSensors, mqBaselinesFrom, outOfRange, type EnvCheck } from '@/lib/envThresholds';
 
 import { listCows } from './cows';
 import { getLatestReadingTime, getSensorReadings, type SensorReading } from './environment';
@@ -226,6 +227,38 @@ export function useEnvironment(range: EnvironmentRange) {
     }),
   );
 }
+
+/**
+ * Every barn sensor with its thresholds (src/lib/envThresholds.ts — plain rules, no AI).
+ * Temperature, humidity and CO₂ are fixed. MQ135/MQ4 limits are relative to the sensor's normal-air
+ * voltage: the median of the last 7 days of Supabase readings, or demo values when there are too few
+ * readings (or they can't be loaded). `sensors` has no MQ limits only while the readings load.
+ */
+export function useEnvSensors() {
+  const week = useEnvironment('7d'); // same query (and cache) as the Environment tab's 7-day history
+  const baselines = week.data ? mqBaselinesFrom(week.data.readings) : week.isError ? mqBaselinesFrom([]) : null;
+  return { sensors: envSensors(baselines), baselines };
+}
+
+/**
+ * Latest barn reading (up to the app day) checked against the thresholds. `alerts` = sensors outside
+ * their normal range, worst first.
+ */
+export function useEnvironmentAlerts() {
+  const env = useEnvironment('24h');
+  const { sensors } = useEnvSensors();
+  const latest = env.data?.readings.at(-1);
+  const checks: EnvCheck[] = latest ? checkReading(latest, sensors) : [];
+  return { ...pick(env), latest, checks, alerts: outOfRange(checks) };
+}
+
+/** The query fields screens need (keeps preferData's isError). */
+const pick = <Q extends { isPending: boolean; isError: boolean; error: unknown; refetch: () => unknown }>(q: Q) => ({
+  isPending: q.isPending,
+  isError: q.isError,
+  error: q.error,
+  refetch: q.refetch,
+});
 
 export type DailyActivityPoint = {
   day: string;
