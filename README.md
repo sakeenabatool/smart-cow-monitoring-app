@@ -1,56 +1,48 @@
-# Welcome to your Expo app 👋
+# CowPulse
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+[![CI](https://github.com/sakeenabatool/smart-cow-monitoring-app/actions/workflows/ci.yml/badge.svg)](https://github.com/sakeenabatool/smart-cow-monitoring-app/actions/workflows/ci.yml)
 
-## Get started
+CowPulse is a herd-monitoring app for dairy farmers (final-year project). Each cow wears an activity
+collar; the app turns each cow's daily walking distance and rumination time into a status –
+**Normal, Possible Estrus, Health Concern or Monitor** – and watches the barn's temperature,
+humidity, CO₂ and gas sensors. Results are advice ("Possible estrus – check the cow"), never a
+diagnosis, and cows are shown only by their `cow_id`.
 
-1. Install dependencies
+## Architecture
 
-   ```bash
-   npm install
-   ```
+1. **Collars and barn sensors** send readings to **Supabase** (`collar_readings`, `sensor_readings`); daily per-cow features are read from `daily_cow_features`.
+2. **The app** (Expo SDK 58, Expo Router, TypeScript) runs on the **web** and **Android**; screens read data only through TanStack Query hooks in `src/data/hooks.ts`, cached on the device for offline use.
+3. **Classification** runs on the device: the web runs the TFLite model (`public/daily_model.tflite`) with tfjs; Android uses threshold rules on the same 11 features (`src/classify.native.ts`).
+4. **Barn thresholds** are plain rules (`src/lib/envThresholds.ts`, `src/environment/states.ts`): Safe / Watch / Warning / Critical, shown as green bands and a Home alert.
+5. **Login** uses a small local Node/Express server (`server/`, development only) with scrypt-hashed passwords and 7-day tokens.
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Run the app
 
 ```bash
-npm run reset-project
+cp .env.example .env              # fill in the Supabase URL and publishable key
+npm install
+npm run server:install            # once, for the auth server
+npm run dev                       # auth server (port 4000) + Expo web
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Android needs a development build (`npm run android`) or the APK from a GitHub Release.
 
-### Other setup steps
+## Run the tests
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```bash
+npm test                          # Jest: features, safety rules, thresholds, model files, Android rules
+npm run test:server               # auth server: node:test + supertest (temporary users file)
+npm run test:model                # Python: real TFLite model on the reference vectors
+npx expo lint && npx tsc --noEmit
+supabase test db                  # pgTAP database tests (needs Docker + Supabase CLI)
+```
 
-## Learn more
+## CI/CD
 
-To learn more about developing your project with Expo, look at the following resources:
+Every push and every pull request to `main` runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml):
+**app** (lint, types, Jest with coverage, web build), **server**, **model**, **database** (pgTAP),
+**firmware** (arduino-cli) and **security** (gitleaks, npm audit, .gitignore). Pushing a tag `v*`
+runs [`release-apk.yml`](.github/workflows/release-apk.yml), which builds the Android APK and attaches
+it to a GitHub Release. Details and local equivalents: [docs/ci-cd.md](docs/ci-cd.md).
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+More: [environment thresholds](docs/environment-thresholds.md).
