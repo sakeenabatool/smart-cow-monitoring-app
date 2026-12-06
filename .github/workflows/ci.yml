@@ -1,0 +1,191 @@
+# CowPulse CI: every job does real work and fails when something is actually wrong.
+# How to run each job locally: docs/ci-cd.md
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: [main]
+
+# A newer push to the same branch / PR cancels the run it supersedes.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # App: lint errors, type errors, broken logic (features, safety rules, thresholds, Android rules)
+  # and a web build that no longer compiles.
+  app:
+    name: App (lint, types, Jest, web build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - name: Lint
+        run: npx expo lint
+      - name: Type-check
+        run: npx tsc --noEmit
+      - name: Jest with coverage
+        run: npx jest --ci --coverage
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-app
+          path: coverage/
+          if-no-files-found: error
+      - name: Web build (expo export)
+        # The Supabase client needs these at module load; placeholders are enough to compile.
+        # They are not secrets and no request is made during the build.
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: https://ci-placeholder.supabase.co
+          EXPO_PUBLIC_SUPABASE_KEY: sb_publishable_ci_placeholder
+          EXPO_PUBLIC_API_URL: http://localhost:4000
+        run: npx expo export --platform web
+
+  # Server: broken sign-up/login, passwords stored in plain text, tokens that should be refused.
+  server:
+    name: Auth server (node:test + supertest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npm test
+
+  # Model: a changed or corrupted TFLite file, or the web and Android copies drifting apart.
+  model:
+    name: Model reference vectors
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: scripts/requirements-model.txt
+      - run: pip install -r scripts/requirements-model.txt
+      - name: Reference vectors + byte-identical model copies
+        run: python scripts/check_model.py
+
+  # Database: row-level security holes (farmer A reading farmer B's data, anon writes, an
+  # over-privileged gateway) and duplicate collar readings. Skips with a warning until
+  # supabase/migrations/ holds the schema.
+  database:
+    name: Database (pgTAP)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Look for migrations
+        id: migrations
+        run: |
+          if compgen -G "supabase/migrations/*.sql" > /dev/null; then
+            ls supabase/migrations/*.sql
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning title=Database tests skipped::supabase/migrations/ has no .sql files yet. Add the schema (cows, collar_readings, sensor_readings, daily_cow_features, RLS policies) to run the pgTAP tests."
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: supabase/setup-cli@v1
+        if: steps.migrations.outputs.found == 'true'
+        with:
+          version: 3.5.0
+      - name: Start local Supabase
+        if: steps.migrations.outputs.found == 'true'
+        run: supabase start
+      - name: Apply migrations
+        if: steps.migrations.outputs.found == 'true'
+        run: supabase db reset
+      - name: Run pgTAP tests
+        if: steps.migrations.outputs.found == 'true'
+        run: supabase test db
+
+  # Firmware: sketches that no longer compile (syntax errors, missing libraries, wrong board).
+  # Compile check only, nothing is uploaded. Skips with a warning if the repo has no sketches.
+  firmware:
+    name: Firmware compile (arduino-cli)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ESP32_INDEX: https://espressif.github.io/arduino-esp32/package_esp32_index.json
+    steps:
+      - uses: actions/checkout@v4
+      - name: Find sketches
+        id: sketches
+        run: |
+          if git ls-files '*.ino' | grep -q .; then
+            git ls-files '*.ino'
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning title=Firmware not checked::No .ino sketches in the repository. Add them (e.g. firmware/collar/, firmware/gateway/, firmware/environment/) to compile-check them."
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: arduino/setup-arduino-cli@v2
+        if: steps.sketches.outputs.found == 'true'
+      - name: Install board cores
+        if: steps.sketches.outputs.found == 'true'
+        run: |
+          arduino-cli core update-index --additional-urls "$ESP32_INDEX"
+          arduino-cli core install arduino:avr
+          arduino-cli core install esp32:esp32 --additional-urls "$ESP32_INDEX"
+      - name: Collar (ATmega328P)
+        if: steps.sketches.outputs.found == 'true'
+        run: bash scripts/compile-firmware.sh collar arduino:avr:uno
+      - name: Gateway (ESP32)
+        if: steps.sketches.outputs.found == 'true'
+        run: bash scripts/compile-firmware.sh gateway esp32:esp32:esp32
+      - name: Environment node (ESP32)
+        if: steps.sketches.outputs.found == 'true'
+        run: bash scripts/compile-firmware.sh environment esp32:esp32:esp32
+
+  # Security: secrets committed anywhere in history, known high/critical vulnerabilities in
+  # dependencies, and secret files that .gitignore no longer protects.
+  security:
+    name: Security (gitleaks, npm audit, .gitignore)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITLEAKS_VERSION: 8.30.1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history for gitleaks
+      - name: Gitleaks over the full history
+        run: |
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfLO "$base/$tarball"
+          curl -sSfL "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt" | grep " $tarball\$" | sha256sum -c -
+          tar -xzf "$tarball" gitleaks
+          # --redact keeps any finding's value out of the log; a finding exits non-zero and fails the job.
+          ./gitleaks git --redact --no-banner --verbose --log-opts="--all" .
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: npm audit (app)
+        run: npm audit --audit-level=high
+      - name: npm audit (server)
+        working-directory: server
+        run: npm audit --audit-level=high
+      - name: .gitignore protects secrets and build output
+        run: bash scripts/check-gitignore.sh
