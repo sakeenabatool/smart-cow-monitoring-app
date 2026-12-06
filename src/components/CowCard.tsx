@@ -3,11 +3,11 @@ import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { StatusBadge, statusKeyFor, type CowLabel } from '@/components/StatusBadge';
+import { LOW_CONFIDENCE } from '@/lib/safety';
 import { colors, radii, shadows, spacing, statusColors, typography, type StatusKey } from '@/theme';
 
 type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
-const LOW_CONFIDENCE = 0.6;
 
 // Call-to-action line for statuses that need a person to look. Advisory wording only.
 const ACTION: Partial<Record<StatusKey, string>> = {

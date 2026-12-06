@@ -15,13 +15,12 @@ import { useCowFeatures, useCowStatus, useDailyActivity, type CowStatus } from '
 import type { DailyRow } from '@/features';
 import { baselineOf, pctVs, type Baseline } from '@/lib/baseline';
 import { longDayLabel, shortDayLabel } from '@/lib/dates';
+import { LOW_CONFIDENCE, MIN_HISTORY_DAYS } from '@/lib/safety';
 import { colors, radii, shadows, spacing, statusColors, typography, type StatusKey } from '@/theme';
 import { errorMessage } from '@/lib/errors';
 
 type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
-const LOW_CONFIDENCE = 0.6;
-const MIN_HISTORY_DAYS = 7;
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/herd'));
 const fmt = (v: number, d = 1) => v.toFixed(d);

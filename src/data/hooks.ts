@@ -86,7 +86,8 @@ function readingsOnly(cowId: string, day: string, rows: DailyRow[]): CowStatus {
   };
 }
 
-async function classifyRows(cowId: string, day: string, rows: DailyRow[]): Promise<CowStatus> {
+/** Model result for one cow-day (exported for tests). Throws AIUnavailableError if the model can't run. */
+export async function classifyRows(cowId: string, day: string, rows: DailyRow[]): Promise<CowStatus> {
   const result = await classifyDay(rows, day); // throws AIUnavailableError if the model can't run
   const today = rows.find((r) => r.day === day);
   if (__DEV__) {

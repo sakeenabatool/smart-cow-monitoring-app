@@ -19,12 +19,12 @@ import {
 } from '@/data/hooks';
 import { getAppDay } from '@/lib/config';
 import { shortDayLabel } from '@/lib/dates';
+import { LOW_CONFIDENCE } from '@/lib/safety';
 import { colors, radii, shadows, spacing, statusColors, typography } from '@/theme';
 import { errorMessage } from '@/lib/errors';
 
 type Metric = 'distance_km' | 'rumination_hr';
 
-const LOW_CONFIDENCE = 0.6;
 const RANGES: { key: AnalyticsRange; label: string }[] = [
   { key: 'today', label: 'Today' },
   { key: '7d', label: '7 Days' },
