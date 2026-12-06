@@ -1,17 +1,18 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Link } from 'expo-router';
 import { useRef, useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { AuthError } from '@/auth/api';
 import { useSession } from '@/auth/SessionProvider';
 import { AuthLayout, FormError, SubmitButton } from '@/components/AuthLayout';
 import { TextField, type TextFieldRef } from '@/components/TextField';
-import { colors, typography } from '@/theme';
+import { colors, radii, spacing, typography } from '@/theme';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function LoginScreen() {
-  const { login } = useSession();
+  const { login, continueAsGuest } = useSession();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
@@ -43,12 +44,23 @@ export default function LoginScreen() {
       title="Welcome back"
       subtitle="Log in to check on your herd."
       footer={
-        <Text style={styles.footer}>
-          New to CowPulse?{' '}
-          <Link href="/signup" replace style={styles.link}>
-            Create an account
-          </Link>
-        </Text>
+        <>
+          <Text style={styles.footer}>
+            New to CowPulse?{' '}
+            <Link href="/signup" replace style={styles.link}>
+              Create an account
+            </Link>
+          </Text>
+          <Pressable
+            onPress={() => continueAsGuest()}
+            disabled={busy}
+            accessibilityRole="button"
+            testID="continue-as-guest"
+            style={({ pressed }) => [styles.guest, pressed && styles.pressed]}>
+            <MaterialCommunityIcons name="account-arrow-right-outline" size={20} color={colors.primary} />
+            <Text style={styles.guestText}>Continue without login</Text>
+          </Pressable>
+        </>
       }>
       {formError && (
         <FormError message={formError.message} icon={formError.network ? 'cloud-off-outline' : 'alert-circle'} />
@@ -87,4 +99,17 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   footer: { ...typography.body, color: colors.textSecondary },
   link: { color: colors.primary, fontWeight: '700' },
+  guest: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.lg,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.xl,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    borderColor: colors.primary,
+  },
+  guestText: { ...typography.bodyStrong, color: colors.primary },
+  pressed: { opacity: 0.7 },
 });

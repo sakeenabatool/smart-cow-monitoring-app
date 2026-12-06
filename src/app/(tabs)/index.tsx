@@ -1,15 +1,17 @@
 // Home tab — design 01-home: herd summary, today's alerts, barn environment.
 // Alerts follow the Herd tab rule: a cow is flagged only when the model says "Possible Estrus".
+// Barn alerts: the latest barn reading outside its normal range (fixed thresholds, no AI).
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { EnvAlertCard } from '@/components/EnvAlertCard';
 import { ErrorState } from '@/components/ErrorState';
 import { LoadingState } from '@/components/LoadingState';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { SectionHeader } from '@/components/SectionHeader';
-import { useEnvironment, useHerdStatuses, useRefreshAll, type HerdStatusItem } from '@/data/hooks';
+import { useEnvironment, useEnvironmentAlerts, useHerdStatuses, useRefreshAll, type HerdStatusItem } from '@/data/hooks';
 import { baselineOf, pctVs } from '@/lib/baseline';
 import { getAppDay, USE_DEMO_DAY } from '@/lib/config';
 import { longDayLabel, timestampLabel } from '@/lib/dates';
@@ -26,6 +28,7 @@ const isAlert = (it: HerdStatusItem) => it.data?.label === 'Possible Estrus';
 
 export default function HomeScreen() {
   const herd = useHerdStatuses();
+  const env = useEnvironmentAlerts();
   const refreshAll = useRefreshAll();
   const day = getAppDay();
 
@@ -48,6 +51,12 @@ export default function HomeScreen() {
         </Text>
         <ConnectionPill state={herd.cows.isError ? 'error' : herd.cows.isPending ? 'pending' : 'ok'} />
       </View>
+
+      {env.alerts.length > 0 && (
+        <View style={styles.envAlert}>
+          <EnvAlertCard alerts={env.alerts} latestAt={env.latest?.created_at} />
+        </View>
+      )}
 
       {herd.cows.isError ? (
         <ErrorState title="Couldn't load the herd" message={errorMessage(herd.cows.error)} onRetry={() => refreshAll()} />
@@ -319,6 +328,7 @@ const styles = StyleSheet.create({
   noData: { color: colors.textDisabled },
 
   hello: { marginBottom: spacing.lg },
+  envAlert: { marginBottom: spacing.lg },
   greeting: { ...typography.body, color: colors.textSecondary },
   title: { ...typography.display, color: colors.ink },
   date: { ...typography.label, color: colors.textMuted, marginTop: spacing.xxs },

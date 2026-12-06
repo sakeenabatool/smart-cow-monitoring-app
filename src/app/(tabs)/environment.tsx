@@ -1,20 +1,24 @@
-// Environment tab — design 05-environment. Raw barn sensor values only: no thresholds, no warnings.
+// Environment tab — design 05-environment. Barn sensor values checked against the fixed thresholds in
+// @/lib/envThresholds (plain rules, no AI): each chart shows the normal range as a green band, and each
+// tile shows its level. MQ normal levels come from the barn's own readings (or demo values).
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useState, type ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { LEVEL_COLORS } from '@/components/EnvAlertCard';
 import { ErrorState } from '@/components/ErrorState';
 import { LoadingState } from '@/components/LoadingState';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TrendChart } from '@/components/TrendChart';
-import { useEnvironment, type EnvironmentData, type EnvironmentRange, type SensorReading } from '@/data/hooks';
+import { useEnvironment, useEnvSensors, type EnvironmentData, type EnvironmentRange, type SensorReading } from '@/data/hooks';
 import { hourLabel, shortDayLabel, timestampLabel } from '@/lib/dates';
+import { LEVEL_TEXT, levelOf, type EnvKey, type EnvSensor, type MqBaselines } from '@/lib/envThresholds';
 import { bucketize } from '@/lib/series';
 import { colors, radii, shadows, spacing, typography } from '@/theme';
 import { errorMessage } from '@/lib/errors';
 
 type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
-type Key = 'temp_c' | 'humidity' | 'co2_ppm' | 'mq135_v' | 'mq4_v';
+type Key = EnvKey;
 
 const HOUR = 3_600_000;
 
@@ -36,7 +40,9 @@ export default function EnvironmentScreen() {
   const [range, setRange] = useState<EnvironmentRange>('24h');
   const latestQ = useEnvironment('24h'); // the tiles always show the newest reading
   const history = useEnvironment(range);
+  const { sensors, baselines } = useEnvSensors();
   const latest = latestQ.data?.readings.at(-1);
+  const sensorOf = (key: EnvKey) => sensors.find((s) => s.key === key) as EnvSensor;
 
   return (
     <ScreenContainer>
@@ -67,11 +73,11 @@ export default function EnvironmentScreen() {
         />
       ) : (
         <View style={styles.tiles} testID="env-tiles">
-          <Tile icon="thermometer" label="Temperature" value={latest?.temp_c} unit="°C" decimals={1} />
-          <Tile icon="water" label="Humidity" value={latest?.humidity} unit="%" decimals={0} />
-          <Tile icon="weather-fog" label="CO₂" value={latest?.co2_ppm} unit="ppm" decimals={0} />
-          <Tile icon="chip" label="MQ135" raw value={latest?.mq135_v} unit="V" decimals={2} />
-          <Tile icon="chip" label="MQ4" raw value={latest?.mq4_v} unit="V" decimals={2} />
+          <Tile icon="thermometer" label="Temperature" sensor={sensorOf('temp_c')} value={latest?.temp_c} unit="°C" decimals={1} />
+          <Tile icon="water" label="Humidity" sensor={sensorOf('humidity')} value={latest?.humidity} unit="%" decimals={0} />
+          <Tile icon="weather-fog" label="CO₂" sensor={sensorOf('co2_ppm')} value={latest?.co2_ppm} unit="ppm" decimals={0} />
+          <Tile icon="chip" label="MQ135" sensor={sensorOf('mq135_v')} raw value={latest?.mq135_v} unit="V" decimals={2} />
+          <Tile icon="chip" label="MQ4" sensor={sensorOf('mq4_v')} raw value={latest?.mq4_v} unit="V" decimals={2} />
           <Tile
             icon="counter"
             label="Readings (24 h)"
@@ -84,7 +90,7 @@ export default function EnvironmentScreen() {
       <View style={styles.note}>
         <MaterialCommunityIcons name="information" size={16} color={colors.info} />
         <Text style={styles.noteText}>
-          MQ135 and MQ4 show raw sensor voltage. They are not calibrated air-quality or methane values.
+          {mqNote(baselines)}
         </Text>
       </View>
 
@@ -109,13 +115,22 @@ export default function EnvironmentScreen() {
       ) : history.isError ? (
         <ErrorState message={errorMessage(history.error)} onRetry={() => history.refetch()} />
       ) : (
-        <History data={history.data} range={range} />
+        <History data={history.data} range={range} sensors={sensors} />
       )}
     </ScreenContainer>
   );
 }
 
-function History({ data, range }: { data: EnvironmentData; range: EnvironmentRange }) {
+/** Where the MQ normal levels come from (Supabase median or demo values). */
+function mqNote(b: MqBaselines | null) {
+  const head = 'MQ135 and MQ4 show raw sensor voltage. Their thresholds (Rs/R0) are relative to the normal-air level: ';
+  if (!b) return head + 'loading…';
+  const part = (name: string, x: MqBaselines['mq135_v']) =>
+    `${name} ${x.volts.toFixed(2)} V (${x.source === 'data' ? `median of ${x.readings} readings, last 7 days` : 'demo value, not enough readings'})`;
+  return `${head}${part('MQ135', b.mq135_v)}; ${part('MQ4', b.mq4_v)}.`;
+}
+
+function History({ data, range, sensors }: { data: EnvironmentData; range: EnvironmentRange; sensors: EnvSensor[] }) {
   const { bucketMs, point } = GRID[range];
   const grid = bucketize(data.readings, () => null, data.from, data.to, bucketMs);
   const labels = grid.starts.map((ms) => {
@@ -131,9 +146,13 @@ function History({ data, range }: { data: EnvironmentData; range: EnvironmentRan
           ? `${range === '24h' ? '24 hours' : '7 days'} up to the latest reading (${timestampLabel(data.latestAt)}) · ${data.readings.length} reading${data.readings.length === 1 ? '' : 's'} · each point = ${point} · times in UTC`
           : 'No barn readings yet.'}
       </Text>
-      {SERIES.map((s) => (
-        <ChartCard key={s.key} title={s.title}>
+      {SERIES.map((s) => {
+        const sensor = sensors.find((x) => x.key === s.key) as EnvSensor;
+        const band = sensor.limits?.band;
+        return (
+        <ChartCard key={s.key} title={s.title} normalText={band ? sensor.normalText : undefined}>
           <TrendChart
+            band={band}
             data={bucketize(data.readings, (r: SensorReading) => r[s.key], data.from, data.to, bucketMs).values}
             labels={labels}
             unit={s.unit}
@@ -141,22 +160,30 @@ function History({ data, range }: { data: EnvironmentData; range: EnvironmentRan
             color={colors.textSecondary}
             height={140}
             emptyMessage="No readings in this period"
-            accessibilityLabel={`${s.title}, ${range === '24h' ? 'last 24 hours' : 'last 7 days'}`}
+            accessibilityLabel={`${s.title}, ${range === '24h' ? 'last 24 hours' : 'last 7 days'}${band ? `, normal range ${sensor.normalText}` : ''}`}
           />
         </ChartCard>
-      ))}
+        );
+      })}
     </View>
   );
 }
 
-function ChartCard({ title, children }: { title: string; children: React.ReactNode }) {
+function ChartCard({ title, normalText, children }: { title: string; normalText?: string; children: React.ReactNode }) {
   return (
     <View style={styles.card}>
       <Text style={styles.cardTitle}>{title}</Text>
       <View style={styles.chart}>{children}</View>
+      {normalText && (
+        <View style={styles.legend}>
+          <View style={styles.legendSwatch} />
+          <Text style={styles.legendText}>Normal range · {normalText}</Text>
+        </View>
+      )}
     </View>
   );
 }
+
 
 function Tile({
   icon,
@@ -165,6 +192,7 @@ function Tile({
   unit,
   decimals,
   raw,
+  sensor,
 }: {
   icon: IconName;
   label: string;
@@ -172,10 +200,22 @@ function Tile({
   unit?: string;
   decimals: number;
   raw?: boolean;
+  sensor?: EnvSensor;
 }) {
+  const { level, direction } = sensor ? levelOf(value, sensor.limits) : { level: null, direction: null };
+  const c = level ? LEVEL_COLORS[level] : null;
   return (
     <View style={[styles.card, styles.tile]}>
-      <MaterialCommunityIcons name={icon} size={20} color={colors.textMuted} />
+      <View style={styles.tileTop}>
+        <MaterialCommunityIcons name={icon} size={20} color={c?.solid ?? colors.textMuted} />
+        {level && c && (
+          <View style={[styles.levelChip, { backgroundColor: c.soft }]}>
+            <Text style={[styles.levelText, { color: c.text }]}>
+              {level === 'normal' ? 'Normal' : `${direction === 'low' ? 'Low' : 'High'} · ${LEVEL_TEXT[level]}`}
+            </Text>
+          </View>
+        )}
+      </View>
       <View style={styles.tileLabelRow}>
         <Text style={styles.tileLabel}>{label}</Text>
         {raw && <Text style={styles.rawTag}>RAW</Text>}
@@ -211,6 +251,12 @@ const styles = StyleSheet.create({
 
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   tile: { flexBasis: '45%', flexGrow: 1, gap: spacing.xs },
+  tileTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs },
+  levelChip: { borderRadius: radii.pill, paddingHorizontal: spacing.sm, paddingVertical: 2 },
+  levelText: { ...typography.caption, fontWeight: '700' },
+  legend: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.sm },
+  legendSwatch: { width: 14, height: 10, borderRadius: radii.sm, backgroundColor: colors.normalBand },
+  legendText: { ...typography.caption, color: colors.textMuted },
   tileLabelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.sm },
   tileLabel: { ...typography.label, color: colors.textSecondary },
   rawTag: {
