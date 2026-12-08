@@ -16,7 +16,7 @@ type Props = {
 };
 
 /**
- * Standard screen frame: design gradient, safe-area top, centred max-width column on
+ * Standard screen frame: flat app background, safe-area top, centred max-width column on
  * desktop web, and bottom padding that clears the floating tab bar (when inside tabs).
  */
 export function ScreenContainer({ children, header, scroll = true, contentStyle }: Props) {

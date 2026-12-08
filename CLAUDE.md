@@ -46,7 +46,7 @@ Final-year project. See also `AGENTS.md` (Expo rules: use `npx expo install`, ch
 - **5 tabs** in `src/app/(tabs)/`, left → right: Herd, Analytics, **Home (centre, `index.tsx`, start
   screen `/`)**, Environment, Profile. Custom floating bar: `src/components/TabBar.tsx` (JS tabs
   from `expo-router/js-tabs`). Outside tabs (root Stack): `cow/[id].tsx`, `add-cow.tsx` (modal).
-- Wrap screens in `ScreenContainer` (gradient, safe areas, centred max-width column, bottom
+- Wrap screens in `ScreenContainer` (flat background, safe areas, centred max-width column, bottom
   padding that clears the tab bar). Lists that own their scroll use `useScreenBottomPadding()`.
 - **English only.**
 - **Show only `cow_id`** (e.g. `cow000`). Never show cow names or tags.
@@ -60,7 +60,7 @@ Final-year project. See also `AGENTS.md` (Expo rules: use `npx expo install`, ch
 ## Design
 - Mockups: `./design/01-home.png` … `07-add-cow.png` (02-herd, 03-cow-details, 04-analytics,
   05-environment, 06-profile). Ignore the names/tags shown in them (we show cow_id).
-- Use tokens from `@/theme` — no hard-coded colors/sizes in screens.
+- Use tokens from `@/theme` — no hard-coded colors/sizes in screens. Palette is "Pasture" (`src/theme/colors.ts`): flat colours only — no gradients, no emojis. Tab bar: dark forest bar, light sage pill + label on the selected tab.
 - Favor icons and small graphs over text. Icons: `@expo/vector-icons` only.
 - `/components-demo`, `/charts-demo`, `/data-demo` are temporary preview/debug routes.
 

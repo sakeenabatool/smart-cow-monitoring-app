@@ -80,7 +80,7 @@ export function TrendChart({
   height = 160,
   color = colors.primary,
   highlightLast = false,
-  highlightColor = palette.pink500,
+  highlightColor = palette.heather500,
   decimals = 0,
   unit,
   emptyMessage = 'No data for this period',
@@ -199,8 +199,8 @@ export function TrendChart({
               areaChart
               startFillColor={color}
               endFillColor={color}
-              startOpacity={0.18}
-              endOpacity={0.01}
+              startOpacity={0.12}
+              endOpacity={0.12}
             />
           ) : (
             <BarChart

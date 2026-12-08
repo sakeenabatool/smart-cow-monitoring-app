@@ -1,72 +1,79 @@
-// Colour tokens sampled from ./design (01-home … 07-add-cow).
+// "Pasture" palette: earthy, flat colours for a livestock / farm app.
+//   - Pasture green: growth, healthy herd (primary)
+//   - Forest night:  deep green-charcoal for the tab bar, headings and dark pills
+//   - Oat / linen:   warm neutral background, like hay and paper
+//   - Hay amber, brick red, heather plum: status hues that stay readable outdoors
+// No gradients: every surface is a single flat colour.
 
 export const palette = {
   // brand
-  green700: '#1F6B3B',
-  green600: '#2E7D4F', // primary buttons, active tab, chart lines
-  green100: '#E3F5E8',
-  green50: '#F1FAF3',
-  ink: '#16201A', // near-black green: tab bar, active pills, headings
+  pasture700: '#3A5A2A', // pressed / dark variant
+  pasture600: '#4A7035', // primary buttons, chart lines
+  pasture200: '#C9DDB4', // selected tab pill (on the dark bar)
+  pasture100: '#E3ECD6', // soft green backgrounds
+  forest: '#1D2620', // near-black green: tab bar, active pills, headings
+  forest800: '#2A352D', // slightly lighter forest for pressed states on dark
 
-  // neutrals
+  // neutrals (warm, slightly yellow like straw)
   white: '#FFFFFF',
-  gray900: '#1C2321',
-  gray600: '#5F6B66',
-  gray500: '#7C8783',
-  gray400: '#A3ACA8',
-  gray200: '#E4E7E5',
-  gray100: '#EEF0F3',
-  gray50: '#F6F7F6',
+  oat: '#F3F0E8', // app background
+  linen: '#FAF8F3', // muted surfaces inside cards
+  stone900: '#22251F',
+  stone600: '#5C6055',
+  stone500: '#6F7368',
+  stone400: '#A4A79B',
+  stone200: '#E2DED3',
+  stone100: '#ECE9E1',
 
   // status hues
-  red600: '#D92D20',
-  red700: '#B42318',
-  red100: '#FDE7E5',
-  red50: '#FEF3F2',
-  amber500: '#F59E0B',
-  amber700: '#B45309',
-  amber100: '#FDF0C9',
-  amber50: '#FFFAEB',
-  pink500: '#E0458B',
-  pink700: '#A3195B',
-  pink100: '#FCE4F0',
-  pink50: '#FDF2F8',
-  blue700: '#1E3A8A',
-  blue100: '#E3ECFD',
-  blue50: '#F0F5FF',
-
-  // background gradient (top → bottom)
-  cream: '#FDF0D5',
-  mint: '#DFF0E3',
+  brick600: '#B4402F',
+  brick700: '#8F3124',
+  brick100: '#F6DDD7',
+  brick50: '#FBF0ED',
+  hay500: '#D0901E',
+  hay700: '#8A5D0F',
+  hay100: '#F5E6C4',
+  hay50: '#FBF5E6',
+  heather500: '#8C4A80',
+  heather700: '#6B3462',
+  heather100: '#EEDDEB',
+  heather50: '#F8F0F6',
+  slate700: '#35506E',
+  slate100: '#DDE5EE',
 } as const;
 
 export const colors = {
-  primary: palette.green600,
-  primaryDark: palette.green700,
-  primarySoft: palette.green100,
+  primary: palette.pasture600,
+  primaryDark: palette.pasture700,
+  primarySoft: palette.pasture100,
   onPrimary: palette.white,
-  ink: palette.ink,
+  ink: palette.forest,
   onInk: palette.white,
 
-  background: '#F7F3E6', // flat fallback between cream and mint
-  backgroundGradient: [palette.cream, palette.mint] as const,
+  background: palette.oat,
   surface: palette.white,
-  surfaceMuted: palette.gray50,
-  border: palette.gray200,
-  divider: palette.gray100,
+  surfaceMuted: palette.linen,
+  border: palette.stone200,
+  divider: palette.stone100,
 
-  text: palette.gray900,
-  textSecondary: palette.gray600,
-  textMuted: palette.gray500,
-  textDisabled: palette.gray400,
+  text: palette.stone900,
+  textSecondary: palette.stone600,
+  textMuted: palette.stone500,
+  textDisabled: palette.stone400,
 
-  danger: palette.red600,
-  dangerSoft: palette.red50,
-  scrim: 'rgba(22, 32, 26, 0.45)', // dialog backdrop (ink at 45%)
+  danger: palette.brick600,
+  dangerSoft: palette.brick50,
+  scrim: 'rgba(29, 38, 32, 0.45)', // dialog backdrop (forest at 45%)
   /** Translucent green band marking a sensor's normal range on charts. */
-  normalBand: 'rgba(46, 125, 79, 0.16)',
-  info: palette.blue700,
-  infoSoft: palette.blue100,
+  normalBand: 'rgba(74, 112, 53, 0.16)',
+  info: palette.slate700,
+  infoSoft: palette.slate100,
+
+  // bottom tab bar (dark mode bar on every screen)
+  tabBar: palette.forest,
+  tabActive: palette.pasture200, // selected pill
+  tabOnActive: palette.forest, // icon + label inside the selected pill
+  tabInactive: '#9AA596', // unselected icons
 } as const;
 
 /** One entry per model class, plus "unknown" (no data for the day). */
@@ -81,9 +88,9 @@ export type StatusColors = {
 };
 
 export const statusColors: Record<StatusKey, StatusColors> = {
-  normal: { solid: palette.green600, text: palette.green700, soft: palette.green100, tint: palette.white, border: '#CDEBD6' },
-  estrus: { solid: palette.pink500, text: palette.pink700, soft: palette.pink100, tint: palette.pink50, border: '#F5B9D5' },
-  health: { solid: palette.red600, text: palette.red700, soft: palette.red100, tint: palette.red50, border: '#F6BDB8' },
-  monitor: { solid: palette.amber500, text: palette.amber700, soft: palette.amber100, tint: palette.amber50, border: '#F7DE8E' },
-  unknown: { solid: palette.gray500, text: palette.gray600, soft: palette.gray100, tint: palette.white, border: palette.gray200 },
+  normal: { solid: palette.pasture600, text: palette.pasture700, soft: palette.pasture100, tint: palette.white, border: '#CFDDC0' },
+  estrus: { solid: palette.heather500, text: palette.heather700, soft: palette.heather100, tint: palette.heather50, border: '#DDBFD7' },
+  health: { solid: palette.brick600, text: palette.brick700, soft: palette.brick100, tint: palette.brick50, border: '#EBBDB3' },
+  monitor: { solid: palette.hay500, text: palette.hay700, soft: palette.hay100, tint: palette.hay50, border: '#EBD39C' },
+  unknown: { solid: palette.stone500, text: palette.stone600, soft: palette.stone100, tint: palette.white, border: palette.stone200 },
 };

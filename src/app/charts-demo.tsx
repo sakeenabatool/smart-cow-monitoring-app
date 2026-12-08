@@ -57,7 +57,7 @@ export default function ChartsDemo() {
 
       <SectionHeader title="Line" icon="chart-line" />
       <Card title="Barn temperature (°C)" note="Hourly · 168 points · gap = no data">
-        <TrendChart data={hourly} labels={hourlyLabels} decimals={0} unit="°C" color={palette.gray900} />
+        <TrendChart data={hourly} labels={hourlyLabels} decimals={0} unit="°C" color={palette.stone900} />
       </Card>
       <Card title="Distance (km)" note="Daily · today highlighted · missing day = gap">
         <TrendChart data={distance} labels={days} decimals={0} unit="km" highlightLast />
@@ -65,7 +65,7 @@ export default function ChartsDemo() {
 
       <SectionHeader title="Bar" icon="chart-bar" style={styles.section} />
       <Card title="Barn temperature (°C)" note="Same hourly series as bars">
-        <TrendChart mode="bar" data={hourly} labels={hourlyLabels} unit="°C" color={palette.amber500} />
+        <TrendChart mode="bar" data={hourly} labels={hourlyLabels} unit="°C" color={palette.hay500} />
       </Card>
       <Card title="Daily average (°C)" note="7 bars · today highlighted">
         <TrendChart mode="bar" data={dailyAvg} labels={days} unit="°C" highlightLast decimals={0} />
