@@ -69,6 +69,7 @@
   "private": true,
   "jest": {
     "preset": "jest-expo",
+    "verbose": true,
     "testMatch": [
       "<rootDir>/src/**/__tests__/**/*.test.ts?(x)"
     ],
