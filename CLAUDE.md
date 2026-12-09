@@ -70,3 +70,6 @@ Final-year project. See also `AGENTS.md` (Expo rules: use `npx expo install`, ch
 ## Checks before declaring done
 `npx tsc --noEmit` and `npx expo lint` (template files `app-tabs.web.tsx` and
 `use-color-scheme.web.ts` have known pre-existing issues).
+`npm test` (Jest, `jest-expo` preset): unit tests live in `src/__tests__/` (never in `src/app/`, where
+every file is a route) and import `describe`/`it`/`expect` from `@jest/globals`. Test IDs (ENV-xx,
+APP-xx, MOD-02) match the test tables in the FYP report.

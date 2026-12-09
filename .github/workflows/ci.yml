@@ -23,7 +23,7 @@ env:
   EXPO_NO_TELEMETRY: '1'
 
 jobs:
-  # Protects against: type errors, lint errors and a web bundle that no longer builds
+  # Protects against: type errors, lint errors, failing unit tests and a web bundle that no longer builds
   # (the same code also runs on Android, so this catches most JS breakage for both).
   app:
     name: App (typecheck, lint, web build)
@@ -52,6 +52,12 @@ jobs:
       - name: Lint
         if: ${{ !cancelled() }}
         run: npx expo lint
+
+      # Unit tests for the feature builder, the Android rules and the barn limits (src/__tests__).
+      # Pure logic only: no Supabase, no network.
+      - name: Unit tests
+        if: ${{ !cancelled() }}
+        run: npx jest --ci
 
       - name: Build web
         if: ${{ !cancelled() }}
