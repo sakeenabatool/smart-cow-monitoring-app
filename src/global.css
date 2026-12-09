@@ -1,9 +1,81 @@
+/**
+ * Global CSS Root Variables
+ * 
+ * Defines core typography system used throughout the app.
+ * These CSS custom properties are shared across all platforms (web, iOS, Android)
+ * and provide consistent font families for different use cases.
+ * 
+ * Variable naming:
+ * - --font-display: Primary headlines and prominent text
+ * - --font-mono: Code blocks, technical values, monospace content
+ * - --font-rounded: Modern, rounded sans-serif for friendly UI
+ * - --font-serif: Serif fonts for specific content (rarely used in mobile-first design)
+ * 
+ * Fallback chain: Custom fonts → system defaults → emoji support
+ * This ensures the app renders correctly on all devices regardless of installed fonts.
+ */
+
 :root {
+  /**
+   * Display Font Stack
+   * 
+   * Primary use: Headers, titles, prominent text
+   * 
+   * Stack order:
+   * 1. Spline Sans - Custom font (design system choice)
+   * 2. Inter - Fallback sans-serif (web standard)
+   * 3. System UI fonts - Native platform fonts for consistency
+   * 4. Emoji fonts - Support for emoji rendering
+   * 
+   * Good for: Headlines, app title, navigation labels
+   */
   --font-display:
     Spline Sans, Inter, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji,
     Segoe UI Symbol, Noto Color Emoji;
+
+  /**
+   * Monospace Font Stack
+   * 
+   * Primary use: Code snippets, technical data, model outputs
+   * 
+   * Stack order:
+   * 1. System UI monospace fonts - Most consistent on each platform
+   * 2. Standard monospace alternatives (SFMono, Menlo, Monaco)
+   * 3. Liberation Mono & Courier New - Universal fallbacks
+   * 
+   * Good for: Metric displays, timestamps, raw data, model debugging
+   */
   --font-mono:
     ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
+
+  /**
+   * Rounded Font Stack
+   * 
+   * Primary use: Modern UI text, friendly and approachable appearance
+   * 
+   * Stack order:
+   * 1. SF Pro Rounded - Apple's rounded system font (iOS/macOS)
+   * 2. Hiragino Maru Gothic - Japanese platform (macOS/iOS)
+   * 3. Meiryo - Windows Japanese support
+   * 4. MS PGothic - Windows modern font
+   * 5. Generic sans-serif - Ultimate fallback
+   * 
+   * Good for: Button labels, cards, dashboard text, user-facing UI
+   */
   --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
+
+  /**
+   * Serif Font Stack
+   * 
+   * Primary use: Editorial content, body text in special contexts
+   * 
+   * Stack order:
+   * 1. Georgia - System serif (all platforms)
+   * 2. Times New Roman - Universal serif fallback
+   * 3. Generic serif - Last resort
+   * 
+   * Good for: Long-form documentation, article text, formal content
+   * Note: Rarely used in mobile-first design; included for future expansion
+   */
   --font-serif: Georgia, 'Times New Roman', serif;
 }
